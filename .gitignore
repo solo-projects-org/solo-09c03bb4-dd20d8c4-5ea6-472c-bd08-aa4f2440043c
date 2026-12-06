@@ -1,0 +1,18 @@
+# 本地依赖目标目录（无 root 时用 get-pip --target 安装）
+.pylibs/
+.venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 本地 SQLite 数据
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# 打包产物
+*.egg-info/
+build/
+dist/

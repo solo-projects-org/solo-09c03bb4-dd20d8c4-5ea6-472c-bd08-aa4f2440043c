@@ -1,0 +1,9 @@
+{
+  "gate_edge": {
+    "a": {"row": 2, "col": 3},
+    "b": {"row": 2, "col": 4}
+  },
+  "periods": [
+    {"start_hour": 8, "end_hour": 5}
+  ]
+}

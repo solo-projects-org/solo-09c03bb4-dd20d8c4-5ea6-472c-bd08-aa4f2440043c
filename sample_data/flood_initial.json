@@ -1,0 +1,77 @@
+{
+  "name": "示例洪水-堤后路段闸口换报演示",
+  "grid": {
+    "rows": 5,
+    "cols": 8,
+    "elevations": [
+      [4.0, 4.0, 3.0, 3.0, 3.0, 3.0, 4.0, 4.0],
+      [3.0, 2.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0],
+      [1.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 1.0],
+      [3.0, 2.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0],
+      [4.0, 4.0, 3.0, 3.0, 3.0, 3.0, 4.0, 4.0]
+    ]
+  },
+  "entry_cells": [
+    {"row": 2, "col": 0}
+  ],
+  "segments": [
+    {
+      "segment_id": "S01",
+      "name": "左侧沿江路",
+      "cells": [
+        {"row": 2, "col": 0},
+        {"row": 2, "col": 1},
+        {"row": 1, "col": 1},
+        {"row": 3, "col": 1}
+      ]
+    },
+    {
+      "segment_id": "S02",
+      "name": "闸口引道",
+      "cells": [
+        {"row": 2, "col": 2},
+        {"row": 2, "col": 3}
+      ]
+    },
+    {
+      "segment_id": "S03",
+      "name": "堤后环路",
+      "cells": [
+        {"row": 2, "col": 6},
+        {"row": 2, "col": 7},
+        {"row": 1, "col": 6},
+        {"row": 3, "col": 6}
+      ]
+    }
+  ],
+  "levee_edges": [
+    {"a": {"row": 0, "col": 3}, "b": {"row": 0, "col": 4}},
+    {"a": {"row": 1, "col": 3}, "b": {"row": 1, "col": 4}},
+    {"a": {"row": 2, "col": 3}, "b": {"row": 2, "col": 4}, "gate": true},
+    {"a": {"row": 3, "col": 3}, "b": {"row": 3, "col": 4}},
+    {"a": {"row": 4, "col": 3}, "b": {"row": 4, "col": 4}}
+  ],
+  "gate_edge": {
+    "a": {"row": 2, "col": 3},
+    "b": {"row": 2, "col": 4}
+  },
+  "gate_report": {
+    "gate_edge": {
+      "a": {"row": 2, "col": 3},
+      "b": {"row": 2, "col": 4}
+    },
+    "periods": [
+      {"start_hour": 5, "end_hour": 6}
+    ]
+  },
+  "water_levels": [
+    {"hour": 0, "level": 1.0},
+    {"hour": 1, "level": 2.0},
+    {"hour": 2, "level": 2.0},
+    {"hour": 4, "level": 3.0},
+    {"hour": 5, "level": 3.0},
+    {"hour": 6, "level": 2.5},
+    {"hour": 7, "level": 3.0},
+    {"hour": 9, "level": 3.0}
+  ]
+}

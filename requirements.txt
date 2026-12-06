@@ -1,0 +1,13 @@
+# 运行时依赖（版本与本地自测环境锁定一致；Python 3.11 / linux x86_64 已验证）
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.14.4
+pydantic-core==2.50.5
+starlette==0.41.3
+anyio==4.16.0
+click==8.5.1
+h11==0.16.0
+idna==3.21
+typing_extensions==4.16.0
+annotated-types==0.8.0
+typing-inspection==0.4.5

@@ -1,0 +1,129 @@
+# 防汛封路路段回溯服务 —— 可直接试跑换报的 API 请求
+# 用法：用 VS Code 安装 "REST Client" 插件后逐个 Send Request；
+#       或等价使用 scripts/demo.sh（自动跑完整换报前后对比）。
+# 服务默认地址 http://127.0.0.1:8000 （docker compose 启动后同样是该地址）。
+
+@baseUrl = http://127.0.0.1:8000
+
+### 0. 健康检查
+GET {{baseUrl}}/health
+
+### 1. 接入一场洪水（完整底图 + 8 条逐小时水位 + 初始闸口时段 [5,6]）
+#    完整载荷见 sample_data/flood_initial.json，也可直接用：
+#    curl -X POST http://127.0.0.1:8000/api/floods -H 'Content-Type: application/json' \
+#         --data @sample_data/flood_initial.json
+POST {{baseUrl}}/api/floods
+Content-Type: application/json
+
+{
+  "name": "HTTP-Client 试跑洪水",
+  "grid": {
+    "rows": 5,
+    "cols": 8,
+    "elevations": [
+      [4.0, 4.0, 3.0, 3.0, 3.0, 3.0, 4.0, 4.0],
+      [3.0, 2.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0],
+      [1.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 1.0],
+      [3.0, 2.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0],
+      [4.0, 4.0, 3.0, 3.0, 3.0, 3.0, 4.0, 4.0]
+    ]
+  },
+  "entry_cells": [{"row": 2, "col": 0}],
+  "segments": [
+    {"segment_id": "S01", "name": "左侧沿江路", "cells": [{"row": 2, "col": 0}, {"row": 2, "col": 1}, {"row": 1, "col": 1}, {"row": 3, "col": 1}]},
+    {"segment_id": "S02", "name": "闸口引道", "cells": [{"row": 2, "col": 2}, {"row": 2, "col": 3}]},
+    {"segment_id": "S03", "name": "堤后环路", "cells": [{"row": 2, "col": 6}, {"row": 2, "col": 7}, {"row": 1, "col": 6}, {"row": 3, "col": 6}]}
+  ],
+  "levee_edges": [
+    {"a": {"row": 0, "col": 3}, "b": {"row": 0, "col": 4}},
+    {"a": {"row": 1, "col": 3}, "b": {"row": 1, "col": 4}},
+    {"a": {"row": 2, "col": 3}, "b": {"row": 2, "col": 4}, "gate": true},
+    {"a": {"row": 3, "col": 3}, "b": {"row": 3, "col": 4}},
+    {"a": {"row": 4, "col": 3}, "b": {"row": 4, "col": 4}}
+  ],
+  "gate_edge": {"a": {"row": 2, "col": 3}, "b": {"row": 2, "col": 4}},
+  "gate_report": {
+    "gate_edge": {"a": {"row": 2, "col": 3}, "b": {"row": 2, "col": 4}},
+    "periods": [{"start_hour": 5, "end_hour": 6}]
+  },
+  "water_levels": [
+    {"hour": 0, "level": 1.0},
+    {"hour": 1, "level": 2.0},
+    {"hour": 2, "level": 2.0},
+    {"hour": 4, "level": 3.0},
+    {"hour": 5, "level": 3.0},
+    {"hour": 6, "level": 2.5},
+    {"hour": 7, "level": 3.0},
+    {"hour": 9, "level": 3.0}
+  ]
+}
+
+### 2. 列出洪水（把上一步返回的 flood_id 填到下面变量）
+@floodId = 请替换为创建返回的 flood_id
+GET {{baseUrl}}/api/floods
+
+### 3. 查看洪水全貌与当前报告（换报前 S03 应为 [[5,5]]）
+GET {{baseUrl}}/api/floods/{{floodId}}
+
+### 4. 当前生效报告
+GET {{baseUrl}}/api/floods/{{floodId}}/report
+
+### 5. 【失败换报】时段越出水位档范围（水位小时域 [0,9]，end=12）
+#    期望 422 PERIOD_OUT_OF_RANGE；原报告不变。
+POST {{baseUrl}}/api/floods/{{floodId}}/gate-reports
+Content-Type: application/json
+
+{
+  "gate_edge": {"a": {"row": 2, "col": 3}, "b": {"row": 2, "col": 4}},
+  "periods": [{"start_hour": 0, "end_hour": 12}]
+}
+
+### 6. 【失败换报】时段起点晚于终点
+POST {{baseUrl}}/api/floods/{{floodId}}/gate-reports
+Content-Type: application/json
+
+{
+  "periods": [{"start_hour": 8, "end_hour": 5}]
+}
+
+### 7. 【成功整份换报】新时段 h=2..7（S03 变为 [[4,5],[7,7]]）
+#    等价 curl：
+#    curl -X POST http://127.0.0.1:8000/api/floods/<flood_id>/gate-reports \
+#         -H 'Content-Type: application/json' --data @sample_data/gate_replace_ok.json
+POST {{baseUrl}}/api/floods/{{floodId}}/gate-reports
+Content-Type: application/json
+
+{
+  "gate_edge": {"a": {"row": 2, "col": 3}, "b": {"row": 2, "col": 4}},
+  "periods": [{"start_hour": 2, "end_hour": 7}]
+}
+
+### 8. PUT 别名：整份替换当前闸口时段（同样语义）
+PUT {{baseUrl}}/api/floods/{{floodId}}/gate-periods
+Content-Type: application/json
+
+{
+  "periods": [{"start_hour": 3, "end_hour": 8}]
+}
+
+### 9. 换报历史（active / superseded / rejected 全留痕）
+GET {{baseUrl}}/api/floods/{{floodId}}/gate-reports
+
+### 10. 报告版本列表
+GET {{baseUrl}}/api/floods/{{floodId}}/reports
+
+### 11. 回查旧报告（把 <old_report_id> 换成创建时返回的 report_id，永远可查）
+@oldReportId = 请替换为初始 report_id
+GET {{baseUrl}}/api/reports/{{oldReportId}}
+
+### 12. 单小时受淹格明细对比：旧报告 h=4（闸关，S03 不淹）
+GET {{baseUrl}}/api/reports/{{oldReportId}}/hours/4
+
+### 13. 当前报告 h=4（换报后闸开，S03 受淹）
+GET {{baseUrl}}/api/floods/{{floodId}}/hours/4
+
+### 14. 缺测小时 h=3（期望 404 HOUR_NOT_MEASURED）
+GET {{baseUrl}}/api/floods/{{floodId}}/hours/3
+
+### 15. 交互式文档
+GET {{baseUrl}}/docs
